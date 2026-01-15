@@ -1,0 +1,102 @@
+from numpy import e
+from numpy import e
+import dane_
+import polecnia
+import colorama
+import MetaTrader5 as mt5
+import pandas as pd
+
+'''
+sma,ema,def
+'''
+
+
+def sma(okres :int,zamknica : list ):
+    sma=0
+    for i in zamknica[:okres]:
+        sma=sma+i
+    sma=sma/okres
+    return sma
+
+def ema_(okres: int, zamknica: list,co=0) -> list[float | None]:
+    ema_list = [None] * (okres - 1)
+
+    ema = sma(okres, zamknica)
+    ema_list.append(ema)
+
+    alfa = 2 / (1 + okres)
+
+    
+    for i in zamknica[okres:]:
+        ema = (i * alfa) + (ema * (1 - alfa))
+        ema_list.append(ema)
+    
+    return ema_list
+    
+
+''' oblicznie wskanikow '''
+
+rezim_stan_zmiena=None
+rezim_30_cross_zmiena=None
+price_vs_ema_1_zmiena=None
+ema_vs_ema_zmiena=None
+
+def rezim_30_stan(okres :int,okres2 :int):
+    global rezim_stan_zmiena
+    ema_50=ema_(okres,dane_.get_zamkniecia_list_30min())
+    ema_20=ema_(okres2,dane_.get_zamkniecia_list_30min())
+    if(ema_50[-1]>ema_20[-1]):
+        rezim_stan_zmiena="SHORT"
+        return rezim_stan_zmiena
+    if(ema_50[-1]<ema_20[-1]):
+        rezim_stan_zmiena="LONG"
+        return rezim_stan_zmiena
+    return rezim_stan_zmiena
+
+def rezim_30_cross(okres: int, okres2: int):
+
+
+
+    ema_50 = ema_(okres, dane_.get_zamkniecia_list_30min(), 1)
+    ema_20 = ema_(okres2, dane_.get_zamkniecia_list_30min(), 1)
+
+    prev_20, prev_50 = ema_20[-2], ema_50[-2]
+    curr_20, curr_50 = ema_20[-1], ema_50[-1]
+
+    if prev_20 <= prev_50 and curr_20 > curr_50:
+        return "LONG"
+
+    if prev_20 >= prev_50 and curr_20 < curr_50:
+        return "SHORT"
+    return None
+
+def price_vs_ema_1min(okres):
+    global price_vs_ema_1_zmiena
+
+    ema=ema_(okres,dane_.get_zamkniecia_list_1min())
+    zamkniecie=dane_.get_zamkniecia_list_1min()[-1]
+    zamkniecie_prew=dane_.get_zamkniecia_list_1min()[-2]
+    if(zamkniecie_prew<=ema[-2] and zamkniecie>ema[-1] ):
+       
+        price_vs_ema_1_zmiena="LONG"
+        return price_vs_ema_1_zmiena
+    if(zamkniecie_prew>=ema[-2] and zamkniecie<ema[-1] ):
+        
+        price_vs_ema_1_zmiena="SHORT"
+        return price_vs_ema_1_zmiena
+    return price_vs_ema_1_zmiena
+
+def ema_vs_ema(okres1 : int ,okres2:int) -> str:
+    global ema_vs_ema_zmiena
+
+    ema_1 = ema_(okres1, dane_.get_zamkniecia_list_1min())  # wolniejsza
+    ema_2 = ema_(okres2, dane_.get_zamkniecia_list_1min())  # szybsza
+
+    if (ema_2[-2] <= ema_1[-2] and ema_2[-1] > ema_1[-1]):
+        ema_vs_ema_zmiena="LONG"
+        return ema_vs_ema_zmiena
+
+    if (ema_2[-2] >= ema_1[-2] and ema_2[-1] < ema_1[-1]):
+        ema_vs_ema_zmiena="SHORT"
+        return ema_vs_ema_zmiena
+    return ema_vs_ema_zmiena
