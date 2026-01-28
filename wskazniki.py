@@ -1,6 +1,6 @@
 from numpy import e
 from numpy import e
-import dane_
+import BACK_TEST_DANE as dane_
 import polecnia
 import colorama
 import MetaTrader5 as mt5
@@ -35,16 +35,32 @@ def ema_(okres: int, zamknica: list,co=0) -> list[float | None]:
     
 
 ''' oblicznie wskanikow '''
-
+rezim_stan_price_zmiena=None
 rezim_stan_zmiena=None
 rezim_30_cross_zmiena=None
 price_vs_ema_1_zmiena=None
 ema_vs_ema_zmiena=None
+'''                     '''
+def rezim_30_price(okres :int):
+    global rezim_stan_price_zmiena
+    zamkniecia=dane_.get_zamkniecia_list_30min()
+    ema=ema_(okres,zamkniecia)
+    if(ema[-2]<zamkniecia[-2] and ema[-1]>zamkniecia[-1]):
+        rezim_stan_price_zmiena="SHORT"
+        return rezim_stan_price_zmiena
+    if(ema[-2]>zamkniecia[-2] and ema[-1]<zamkniecia[-1]):
+        rezim_stan_price_zmiena="LONG"
+        return rezim_stan_price_zmiena
+   
+    return rezim_stan_price_zmiena
+
 
 def rezim_30_stan(okres :int,okres2 :int):
     global rezim_stan_zmiena
     ema_50=ema_(okres,dane_.get_zamkniecia_list_30min())
     ema_20=ema_(okres2,dane_.get_zamkniecia_list_30min())
+    #print(dane_.get_zamkniecia_list_30min()[-2])
+    #print(dane_.get_zamkniecia_list_1min()[-1])
     if(ema_50[-1]>ema_20[-1]):
         rezim_stan_zmiena="SHORT"
         return rezim_stan_zmiena

@@ -3,6 +3,9 @@ import colorama as col
 from datetime import datetime, timedelta ,timezone
 import time
 import random as rd
+import uuid
+import hashlib
+
 
 def inicjalizacja():
     if not mt5.initialize():
@@ -21,6 +24,16 @@ def londondon_newyork():
      hour_utc = now_utc.hour
      return 8 <= hour_utc < 21
 
-def random():
+def random(): #ndanie unikango id
     return rd.randint(10000, 99999)
 
+
+
+def mt5_connected_():
+    info = mt5.terminal_info()
+    if(info.connected!=None):
+        return True
+    print(col.Fore.RED+f"blad polcznia internetowego")
+    quit()
+
+    
