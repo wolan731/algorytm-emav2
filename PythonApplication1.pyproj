@@ -21,6 +21,9 @@
     <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="BACK_TEST_CONFIG_ZLECENIA.py" />
+    <Compile Include="BACK_TEST_DANE.py" />
+    <Compile Include="config_programu.py" />
     <Compile Include="main.py" />
     <Compile Include="dane_.py" />
     <Compile Include="wskazniki.py" />

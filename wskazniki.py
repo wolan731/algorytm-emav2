@@ -1,5 +1,4 @@
-from numpy import e
-from numpy import e
+from datetime import timezone,datetime
 import dane_
 import polecnia
 import colorama
@@ -35,16 +34,37 @@ def ema_(okres: int, zamknica: list,co=0) -> list[float | None]:
     
 
 ''' oblicznie wskanikow '''
-
+''' oblicznie wskanikow '''
+rezim_stan_price_zmiena=None
 rezim_stan_zmiena=None
 rezim_30_cross_zmiena=None
 price_vs_ema_1_zmiena=None
 ema_vs_ema_zmiena=None
+'''                     '''
+def rezim_30_price(okres :int):
+    global rezim_stan_price_zmiena
+    zamkniecia=dane_.get_zamkniecia_list_30min()
+    ema=ema_(okres,zamkniecia)
+    if(ema[-2]<zamkniecia[-2] and ema[-1]>zamkniecia[-1]):
+        rezim_stan_price_zmiena="SHORT"
+        return rezim_stan_price_zmiena
+    if(ema[-2]>zamkniecia[-2] and ema[-1]<zamkniecia[-1]):
+        rezim_stan_price_zmiena="LONG"
+        return rezim_stan_price_zmiena
+   
+    return rezim_stan_price_zmiena
+
 
 def rezim_30_stan(okres :int,okres2 :int):
     global rezim_stan_zmiena
-    ema_50=ema_(okres,dane_.get_zamkniecia_list_30min())
-    ema_20=ema_(okres2,dane_.get_zamkniecia_list_30min())
+    ema_50=ema_(50,dane_.get_zamkniecia_list_30min())
+    ema_20=ema_(20,dane_.get_zamkniecia_list_30min())
+    print('30 min war:')
+    print(ema_50[-1])
+    print(ema_20[-1])
+    print("30 min war swieczek")
+    print(dane_.get_zamkniecia_list_30min()[-1])
+    print(dane_.get_zamkniecia_list_30min()[-2])
     if(ema_50[-1]>ema_20[-1]):
         rezim_stan_zmiena="SHORT"
         return rezim_stan_zmiena
@@ -91,7 +111,10 @@ def ema_vs_ema(okres1 : int ,okres2:int) -> str:
 
     ema_1 = ema_(okres1, dane_.get_zamkniecia_list_1min())  # wolniejsza
     ema_2 = ema_(okres2, dane_.get_zamkniecia_list_1min())  # szybsza
-
+    print('xxxxxxxxxxxxxxxxxxxxxxx')
+    print(ema_1[-1])
+    print(ema_2[-1])
+    print('xxxxxxxxxxxxxxxxxxxxxxx')
     if (ema_2[-2] <= ema_1[-2] and ema_2[-1] > ema_1[-1]):
         ema_vs_ema_zmiena="LONG"
         return ema_vs_ema_zmiena
@@ -100,3 +123,47 @@ def ema_vs_ema(okres1 : int ,okres2:int) -> str:
         ema_vs_ema_zmiena="SHORT"
         return ema_vs_ema_zmiena
     return ema_vs_ema_zmiena
+
+def londondon_newyork():
+     now_utc = datetime.now(timezone.utc)
+     hour_utc = now_utc.hour
+     if 8 <= hour_utc < 21:
+         return 1;
+
+def atr(okres : int): 
+    lista_tr=tr()
+    atr_p=(1/okres)* sum(lista_tr[:okres])
+    atr_list=[]
+    atr_list.append(atr_p)
+    for x in lista_tr[okres:]:
+        atr_list.append((atr_list[-1]*(okres-1)+x)/okres)
+    return atr_list
+
+
+
+def tr():
+    h = dane_.get_max_list_1min()
+    l = dane_.get_min_list_1min()
+    c = dane_.get_zamkniecia_list_1min()
+    lista_tr=[]
+  
+    for i in range (1,len(c)):
+        lista_tr.append(
+            max(
+            h[i]-l[i],
+            abs(h[i]-c[i-1]),
+            abs(l[i]-c[i-1])
+            )
+            )
+
+    return lista_tr
+    
+
+def drow_down():
+    dd=mt5.account_info().equity
+
+
+def stop_handel():
+    stop=0
+    stop=londondon_newyork()
+
