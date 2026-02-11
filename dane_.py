@@ -96,7 +96,7 @@ def get_max_list_1min() -> list[float]:
     return swiece_1min["high"].tolist()
 def get_volume_list_1min() -> list[float]:
     global swiece_1min
-    return swiece_1min["real_volume"].tolist()
+    return swiece_1min["tick_volume"].tolist()
 def get_time_list_1min() -> list[float]:
     global swiece_1min
     return swiece_1min.index.tolist()
@@ -272,7 +272,7 @@ def BACKTEST_init_dane(symbol_: str,time_frame: int = mt5.TIMEFRAME_M1,time_fram
 
 
     global symbol
-    polecnia.inicjalizacja()
+   
     symbol=symbol_
     BACK_TEST_DANE_DO_SWIECZEK()
     BACK_ZNAJDZ_INDEX_SWIECZKI_30min()

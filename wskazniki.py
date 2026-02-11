@@ -4,6 +4,7 @@ import polecnia
 import colorama
 import MetaTrader5 as mt5
 import pandas as pd
+import numpy as np
 
 '''
 sma,ema,def
@@ -59,10 +60,11 @@ def rezim_30_stan(okres :int,okres2 :int):
     global rezim_stan_zmiena
     ema_50=ema_(50,dane_.get_zamkniecia_list_30min())
     ema_20=ema_(20,dane_.get_zamkniecia_list_30min())
+    print("xxxxxxxxxxxxxxxxxxxxxxxx")
     print('30 min war:')
     print(ema_50[-1])
     print(ema_20[-1])
-    print("30 min war swieczek")
+    print("xxxxxxxxxxxxxxxxxxxxxxxx")
     print(dane_.get_zamkniecia_list_30min()[-1])
     print(dane_.get_zamkniecia_list_30min()[-2])
     if(ema_50[-1]>ema_20[-1]):
@@ -109,12 +111,14 @@ def price_vs_ema_1min(okres):
 def ema_vs_ema(okres1 : int ,okres2:int) -> str:
     global ema_vs_ema_zmiena
 
-    ema_1 = ema_(okres1, dane_.get_zamkniecia_list_1min())  # wolniejsza
-    ema_2 = ema_(okres2, dane_.get_zamkniecia_list_1min())  # szybsza
-    print('xxxxxxxxxxxxxxxxxxxxxxx')
-    print(ema_1[-1])
-    print(ema_2[-1])
-    print('xxxxxxxxxxxxxxxxxxxxxxx')
+    ema_1 = ema_(50, dane_.get_zamkniecia_list_1min())  # wolniejsza
+    ema_2 = ema_(20, dane_.get_zamkniecia_list_1min())  # szybsza
+    print('xxxxxxxxxxxxxxxxxxxxxxxx')
+    print(f"wartosc ostatniej sw {dane_.get_zamkniecia_list_1min()[-1]}")
+    print('xxxxxxxxxxxxxxxxxxxxxxxx')
+    print(f"ema 50 {ema_1[-1]}")
+    print(f"ema 20  {ema_2[-1]}")
+    print('xxxxxxxxxxxxxxxxxxxxxxxx')
     if (ema_2[-2] <= ema_1[-2] and ema_2[-1] > ema_1[-1]):
         ema_vs_ema_zmiena="LONG"
         return ema_vs_ema_zmiena
@@ -159,11 +163,22 @@ def tr():
     return lista_tr
     
 
+
+
 def drow_down():
     dd=mt5.account_info().equity
 
 
-def stop_handel():
-    stop=0
-    stop=londondon_newyork()
+def volume_filter(look_back=20, ratio=1.2):
+    volumen_lista=dane_.get_volume_list_1min()
+    avg = np.mean(volumen_lista[-look_back-1:-1])
+    return volumen_lista[-1] > avg * ratio
 
+
+
+def brak_zlecnia_stop():
+    stop = 0
+    stop = londondon_newyork()
+    stop = not volume_filter()
+    print(colorama.Fore.RED + f" wartosc stop  {stop} ")
+    return stop
