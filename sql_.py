@@ -2,6 +2,7 @@ import sqlite3 as sq
 import colorama
 import zlecenie_config 
 import MetaTrader5 as mt5
+import BACK_TEST_DANE as dane_
 
 def utworzbaze_zlecen():
     con=sq.connect("baza.db")
@@ -18,7 +19,8 @@ def utworzbaze_zlecen():
     win INTEGER,
     zyks_mozliwy FLOAT,
     strata_mozliwa FlOAT,
-    realny_zysk_strata FlOAT
+    realny_zysk_strata FlOAT,
+    data_zamkniecia TEXT
   
     );"""
     cur.execute(qr)
@@ -78,45 +80,78 @@ def sprawdz_dane():
 
     """"""""
 
-def BACK_TEST_UPDATE(cur,win,id,realny_zysk_strata):
+def BACK_TEST_UPDATE(cur,win,id,realny_zysk_strata,data_zamkniecia):
         qr="""UPDATE zlecenia
-            SET win = ?,realny_zysk_strata = ?
+            SET win = ?,realny_zysk_strata = ?,data_zamkniecia=?
             WHERE id = ?; """
-        cur.execute(qr,(win,realny_zysk_strata,id))
+        cur.execute(qr,(win,realny_zysk_strata,data_zamkniecia,id))
         
 
 
 
-def BACK_TEST_SPRAWDZ_DANE(lista_ticketow, cena_aktualna):
+def BACK_TEST_SPRAWDZ_DANE(high, low, data_zamkniecia):
+
     con = sq.connect("baza.db")
     con.row_factory = sq.Row
     cur = con.cursor()
 
+    lista_ticketow = zlecenie_config.ticket_glboal_list
+
     for id in lista_ticketow[:]:
+
         cur.execute("SELECT * FROM zlecenia WHERE id = ?", (id,))
         wynik = cur.fetchone()
         if not wynik:
             continue
+       
 
-        tp = wynik["take_profit"]
-        sl = wynik["stop_loss"]
+        
+
+        tp = float(wynik["take_profit"])
+        sl = float(wynik["stop_loss"])
+
+        
 
         if wynik["typ"] == "LONG":
-            if cena_aktualna >= tp:
-                BACK_TEST_UPDATE(cur, 1, id, wynik["zyks_mozliwy"])
-                lista_ticketow.remove(id)
-            elif cena_aktualna <= sl:
-                BACK_TEST_UPDATE(cur, 0, id, -wynik["strata_mozliwa"])
-                lista_ticketow.remove(id)
+            
+            # konserwatywnie: najpierw SL
+            if low <= sl:
+                BACK_TEST_UPDATE(cur, -1, id,
+                                 -float(wynik["strata_mozliwa"]),
+                                 data_zamkniecia.isoformat())
+                zlecenie_config.ticket_glboal_list.remove(id)
+                print("ID:", id)
+               
+           
+
+            elif high >= tp:
+                BACK_TEST_UPDATE(cur, 1, id,
+                                 float(wynik["zyks_mozliwy"]),
+                                 data_zamkniecia.isoformat())
+                zlecenie_config.ticket_glboal_list.remove(id)
+                print("ID:", id)
+               
+               
 
         elif wynik["typ"] == "SHORT":
-            if cena_aktualna <= tp:
-                BACK_TEST_UPDATE(cur, 1, id, wynik["zyks_mozliwy"])
-                lista_ticketow.remove(id)
-            elif cena_aktualna >= sl:
-                BACK_TEST_UPDATE(cur, 0, id, -wynik["strata_mozliwa"])
-                lista_ticketow.remove(id)
 
+            if high >= sl:
+                BACK_TEST_UPDATE(cur, -1, id,
+                                 -float(wynik["strata_mozliwa"]),
+                                 data_zamkniecia.isoformat())
+                zlecenie_config.ticket_glboal_list.remove(id)
+                print("ID:", id)
+               
+            
+
+            elif low <= tp:
+                BACK_TEST_UPDATE(cur, 1, id,
+                                 float(wynik["zyks_mozliwy"]),
+                                 data_zamkniecia.isoformat())
+                zlecenie_config.ticket_glboal_list.remove(id)
+                print("ID:", id)
+                
+             
 
     con.commit()
     con.close()

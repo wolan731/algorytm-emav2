@@ -4,11 +4,11 @@ import argparse
 import colorama as col
 "zmiene globalne"
 SYMBOL = "EURUSD" 
-STOP_LOS_WARTOSC = 200
-RR = 2.5
+STOP_LOS_WARTOSC=None
+RR = 2.4
 lot = 0.01
-atr_mnoznik=2.2
-atr_okres=50   
+atr_mnoznik=3
+atr_okres=10
 digits=None
 wartosc_point=None
 usd_per_price=None

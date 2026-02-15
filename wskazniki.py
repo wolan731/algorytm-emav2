@@ -1,10 +1,13 @@
 from datetime import timezone,datetime
-import dane_
+from sys import flags
+import BACK_TEST_DANE as dane_
 import polecnia
 import colorama
 import MetaTrader5 as mt5
 import pandas as pd
 import numpy as np
+
+import zlecenie_config
 
 '''
 sma,ema,def
@@ -58,8 +61,8 @@ def rezim_30_price(okres :int):
 
 def rezim_30_stan(okres :int,okres2 :int):
     global rezim_stan_zmiena
-    ema_50=ema_(50,dane_.get_zamkniecia_list_30min())
-    ema_20=ema_(20,dane_.get_zamkniecia_list_30min())
+    ema_50=ema_(okres,dane_.get_zamkniecia_list_30min())
+    ema_20=ema_(okres2,dane_.get_zamkniecia_list_30min())
     print("xxxxxxxxxxxxxxxxxxxxxxxx")
     print('30 min war:')
     print(ema_50[-1])
@@ -73,7 +76,7 @@ def rezim_30_stan(okres :int,okres2 :int):
     if(ema_50[-1]<ema_20[-1]):
         rezim_stan_zmiena="LONG"
         return rezim_stan_zmiena
-    return rezim_stan_zmiena
+    return None
 
 def rezim_30_cross(okres: int, okres2: int):
 
@@ -111,8 +114,8 @@ def price_vs_ema_1min(okres):
 def ema_vs_ema(okres1 : int ,okres2:int) -> str:
     global ema_vs_ema_zmiena
 
-    ema_1 = ema_(50, dane_.get_zamkniecia_list_1min())  # wolniejsza
-    ema_2 = ema_(20, dane_.get_zamkniecia_list_1min())  # szybsza
+    ema_1 = ema_(okres1, dane_.get_zamkniecia_list_1min())  # wolniejsza
+    ema_2 = ema_(okres2, dane_.get_zamkniecia_list_1min())  # szybsza
     print('xxxxxxxxxxxxxxxxxxxxxxxx')
     print(f"wartosc ostatniej sw {dane_.get_zamkniecia_list_1min()[-1]}")
     print('xxxxxxxxxxxxxxxxxxxxxxxx')
@@ -129,10 +132,12 @@ def ema_vs_ema(okres1 : int ,okres2:int) -> str:
     return ema_vs_ema_zmiena
 
 def londondon_newyork():
-     now_utc = datetime.now(timezone.utc)
-     hour_utc = now_utc.hour
-     if 8 <= hour_utc < 21:
-         return 1;
+     now_utc = dane_.get_time_list_1min()[-1]
+     if 8 <= now_utc.hour < 21:
+         
+         return True;
+     
+     return False;
 
 def atr(okres : int): 
     lista_tr=tr()
@@ -170,15 +175,38 @@ def drow_down():
 
 
 def volume_filter(look_back=20, ratio=1.2):
-    volumen_lista=dane_.get_volume_list_1min()
-    avg = np.mean(volumen_lista[-look_back-1:-1])
-    return volumen_lista[-1] > avg * ratio
+    # Sprawdza, czy aktualny wolumen jest wiêkszy od œredniej z ostatnich `look_back` œwiec
+    # pomno¿onej przez `ratio` (detekcja volume spike / filtr momentum).
+    volumes = dane_.get_volume_list_1min()
+
+    if len(volumes) < look_back + 1:
+        return False
+
+    window = volumes[-look_back-1:-1]
+    avg = sum(window) / look_back
+
+    return (volumes[-1] > avg * ratio)
 
 
+def atr_filter(okres=7,okres_sma=25):
+    atr_list = atr(okres)
+    if len(atr_list) < okres_sma:
+      print("za mala")
+      quit()
+      return False
+    atr_current = atr_list[-1]
+    atr_sma = sum(atr_list[-okres_sma:]) / okres_sma
+    if atr_current < atr_sma * 0.9:
+        return False
+    return True
 
 def brak_zlecnia_stop():
-    stop = 0
-    stop = londondon_newyork()
-    stop = not volume_filter()
-    print(colorama.Fore.RED + f" wartosc stop  {stop} ")
-    return stop
+    # jesli 0 to gramy jesli zero nie puszczaczmy zlecenia 
+    stop1 = 1 
+    stop2 = 1
+    stop3 = 1
+    stop1 = londondon_newyork()
+    stop2 = atr_filter()
+    stop3=  volume_filter()
+    stop=min(stop1,stop2,stop3)
+    return bool(stop)

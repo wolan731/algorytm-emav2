@@ -3,7 +3,7 @@
 import polecnia
 import MetaTrader5 as mt5
 import colorama as col
-import dane_ 
+import BACK_TEST_DANE as dane_ 
 import wskazniki
 import zlecenie_config 
 import sql_
@@ -29,13 +29,18 @@ def main():
     while True:
         
         
-        polecnia.wait_until_next_minute()
-        sql_.sprawdz_dane()
-        dane_.dodaj_co_min_swieczki()
+        # polecnia.wait_until_next_minute()
+        
+        
+        dane_.BACK_ITERACUJNE_DODAWANIE()
+        high = dane_.get_max_list_1min()[-1]
+        low  = dane_.get_min_list_1min()[-1]
+        sql_.BACK_TEST_SPRAWDZ_DANE(high, low,dane_.get_time_list_1min()[-1])
 
         stan = wskazniki.rezim_30_stan(50,20)
-        pricevsema = wskazniki.price_vs_ema_1min(20)
-        emavsema = wskazniki.ema_vs_ema(50, 20)
+        pricevsema = wskazniki.price_vs_ema_1min(12)
+        emavsema = wskazniki.ema_vs_ema(21, 9)
+
         
 
 
@@ -53,7 +58,7 @@ def main():
 
         sygnal = (stan == pricevsema == emavsema )
 
-        if   sygnal and FLAGA_DO_BRAKU_ZLECENIA == 0: #wskazniki.brak_zlecnia_stop() == 0 a
+        if   sygnal and FLAGA_DO_BRAKU_ZLECENIA == 0 and wskazniki.brak_zlecnia_stop() == 1 :
             print("wchodzi \n")
             FLAGA_DO_BRAKU_ZLECENIA = 1
             zlecenie_config.zlecenie(emavsema)
@@ -81,7 +86,6 @@ if __name__ == "__main__":
     
 
     
-    
 
     signal.signal(signal.SIGINT, shutdown)
     signal.signal(signal.SIGTERM, shutdown)
@@ -90,6 +94,7 @@ if __name__ == "__main__":
 
     config_programu.dodaj_zmienie_z_argparse()
     config_programu.ustaw_zemienie()
+
     print( f"usd per price {config_programu.usd_per_price}")
     print( f"digits {config_programu.digits}")
 
@@ -100,9 +105,8 @@ if __name__ == "__main__":
    
    
     
-    dane_.init_dane(config_programu.SYMBOL)
-    
-     #a moge w srodku tego modulu pobierac dane ? bo tam trzymam wszytkie ziemienie (takie zalozenie)
+    dane_.BACKTEST_init_dane(config_programu.SYMBOL)
+   
     try:
         main()
     except Exception as e:

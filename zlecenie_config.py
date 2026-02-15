@@ -1,10 +1,12 @@
 import MetaTrader5 as mt5
 import sql_
-import dane_
+import BACK_TEST_DANE as dane_
 import polecnia
 import colorama as col
 import atexit
 import config_programu
+import random
+import sqlite3 
 from wskazniki import atr 
 
 "zmiene globalne"
@@ -20,6 +22,20 @@ digits = None
 atr_okres=None
 
 ticket_glboal_list=[] # tickat poprzedniaj pozycji - bedziemy sprawdzac czy zarobila czy nie zarobila 
+
+
+def ticekt_gen():
+    conn = sqlite3.connect("baza.db")
+    cur = conn.cursor()
+
+    while True:
+        new_id = random.randint(1, 1_000_000)
+
+        cur.execute("SELECT 1 FROM zlecenia WHERE id = ?", (new_id,))
+        if cur.fetchone() is None:
+            conn.close()
+            return new_id
+
 
 def aktualizacja_danych_config():
     global SYMBOL, STOP_LOS_WARTOSC, RR, lot, wartosc_point, usd_per_price, atr_mnoznik, digits,atr_okres
@@ -42,26 +58,41 @@ def war_p():
 
 def sl_long(tick):
     global STOP_LOS_WARTOSC
-    sl_atr = tick.ask - atr(atr_okres)[-1] * atr_mnoznik
-    sl_zw = tick.ask - (STOP_LOS_WARTOSC * wartosc_point)
-    return min(sl_atr,sl_zw) # atr popraw potem 
+    sl_atr = tick - atr(atr_okres)[-1] * atr_mnoznik
+    #sl_zw = tick - (STOP_LOS_WARTOSC * wartosc_point)
+    print("tick:", tick)
+    print("ATR:", atr(atr_okres)[-1])
+    print("wartosc_point:", wartosc_point)
+    print("STOP_LOS_WARTOSC:", STOP_LOS_WARTOSC)
+    print("sl_atr:", sl_atr)
+  
+  
+    return sl_atr # atr popraw potem 
 
 def take_profit_long(tick):
     global RR
-    REWARD = abs(tick.ask  - sl_long(tick)) * RR
-    TP = tick.ask + REWARD
+    REWARD = abs(tick  - sl_long(tick)) * RR
+    TP = tick + REWARD
     return TP
 
 def sl_short(tick):
     global STOP_LOS_WARTOSC
-    sl_atr = tick.bid + atr(atr_okres)[-1] * atr_mnoznik
-    sl_zw = tick.bid + (STOP_LOS_WARTOSC * wartosc_point)
-    return max(sl_atr,sl_zw)
+    sl_atr = tick + atr(atr_okres)[-1] * atr_mnoznik
+    #sl_zw = tick + (STOP_LOS_WARTOSC * wartosc_point)
+    print("tick:", tick)
+    print("ATR:", atr(atr_okres)[-1])
+    print("wartosc_point:", wartosc_point)
+    print("STOP_LOS_WARTOSC:", STOP_LOS_WARTOSC)
+    
+    print("sl_atr:", sl_atr)
+    
+  
+    return sl_atr 
 
 def take_profit_short(tick):
     global RR
-    REWARD = abs(tick.bid - sl_short(tick)) * RR
-    TP = tick.bid  - REWARD
+    REWARD = abs(tick - sl_short(tick)) * RR
+    TP = tick  - REWARD
     return TP
 
 " stricte zlecenie , oblicznie wielkosci itd"
@@ -145,7 +176,14 @@ def walidacja_danych(tick, result, request):
     
 
     
-
+def czyjedno():
+    print("zlecenie ------------------------------------------------------------------------------------------------------------------------------------------------")
+    print("123321")
+    if mt5.positions_get(symbol=SYMBOL) != None:
+      return bool (1)
+    return bool (0)
+   
+    
 
 
 def zlecenie(typ: str, ):
@@ -153,7 +191,8 @@ def zlecenie(typ: str, ):
     global ticket_glboal_list,SYMBOL
     aktualizacja_danych_config()
 
-    tick = mt5.symbol_info_tick(SYMBOL)
+    tick = dane_.get_zamkniecia_list_1min()[-1]
+    
     if tick is None:
         raise RuntimeError("NO TICK")
    
@@ -162,41 +201,26 @@ def zlecenie(typ: str, ):
         sl = sl_long(tick)
         tp = take_profit_long(tick)
         order_type = mt5.ORDER_TYPE_BUY
-        price=tick.ask
+        price=tick
     elif(typ=="SHORT"):
         sl = sl_short(tick)
         tp = take_profit_short(tick)
         order_type = mt5.ORDER_TYPE_SELL
-        price=tick.bid
+        price=tick
     else:
         raise RuntimeError("ZLY TYP :(")
    
         
     
+  
+  
+   
+    #walidacja_danych(tick,result,request)
+    print("walidaja ok")   
     
 
-    request = {
-        "action": mt5.TRADE_ACTION_DEAL,
-        "symbol": SYMBOL,
-        "volume": lot,
-        "type": order_type,
-        "price": price,
-        "sl": sl,
-        "tp": tp,
-        "deviation": 20,  # w zaleznosci od zmianosci - mala 15,srednai 20,duza 30-50 news
-        "magic": 1001,
-        "comment": "TEST",
-        "type_time": mt5.ORDER_TIME_GTC,
-        "type_filling": mt5.ORDER_FILLING_IOC,
-    }
-
-    result = mt5.order_send(request)
-   
-    walidacja_danych(tick,result,request)
-    print("walidaja ok")   
-
-    ticket=result.deal
-
+    ticket=ticekt_gen()
+    
 
     
    
@@ -204,7 +228,7 @@ def zlecenie(typ: str, ):
     sql_.logi_zlecen(ticket,typ,tp,sl,lot,dane_.get_time_list_1min()[-1],dane_.get_zamkniecia_list_1min()[-1],0,calc_zysk(typ,tp),calc_strate(typ,sl),0)
     ticket_glboal_list.append(ticket) # dodajemy ID aby sprawdzac je na koenic dzialania programu czy wygrane czy nie  
     
-    sql_.sprawdz_dane()
+   
     
 
 
